@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hello World</title>
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #0a0a0a 0%, #0d1b2a 25%, #1b0a2e 50%, #0a1a1a 75%, #0a0a0a 100%);
+    background-size: 400% 400%;
+    animation: bgShift 20s ease infinite;
+    font-family: 'Courier New', monospace;
+    overflow: hidden;
+  }
+
+  @keyframes bgShift {
+    0%, 100% { background-position: 0% 50%; }
+    25% { background-position: 100% 0%; }
+    50% { background-position: 100% 100%; }
+    75% { background-position: 0% 100%; }
+  }
+
+  #particleCanvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+  }
+
+  .main-content {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    padding: 2rem;
+  }
+
+  .greeting {
+    font-size: clamp(2rem, 8vw, 5rem);
+    font-weight: bold;
+    color: #fff;
+    text-shadow:
+      0 0 10px rgba(255,255,255,0.8),
+      0 0 40px rgba(138,43,226,0.6),
+      0 0 80px rgba(0,191,255,0.4),
+      0 0 120px rgba(138,43,226,0.3);
+    letter-spacing: 0.15em;
+    min-height: 1.2em;
+    position: relative;
+  }
+
+  .greeting .cursor {
+    display: inline-block;
+    width: 3px;
+    height: 0.9em;
+    background: #fff;
+    margin-left: 2px;
+    vertical-align: text-bottom;
+    animation: blink 0.7s step-end infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+
+  .subtitle {
+    color: rgba(255,255,255,0.6);
+    font-size: clamp(0.8rem, 2vw, 1.2rem);
+    margin-top: 1rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+  }
+
+  .clock {
+    font-size: clamp(1.5rem, 4vw, 3rem);
+    color: rgba(255,255,255,0.9);
+    margin: 2rem 0 1.5rem;
+    text-shadow: 0 0 20px rgba(0,191,255,0.5);
+    letter-spacing: 0.1em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .clock .date {
+    display: block;
+    font-size: 0.4em;
+    color: rgba(255,255,255,0.5);
+    margin-top: 0.5rem;
+  }
+
+  .counter-section {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+    margin-top: 2rem;
+    flex-wrap: wrap;
+  }
+
+  .counter-btn {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.3);
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(10px);
+    color: #fff;
+    font-size: 1.5rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .counter-btn:hover {
+    background: rgba(255,255,255,0.15);
+    border-color: rgba(138,43,226,0.6);
+    box-shadow: 0 0 30px rgba(138,43,226,0.3);
+    transform: scale(1.1);
+  }
+
+  .counter-btn:active {
+    transform: scale(0.95);
+  }
+
+  .counter-value {
+    font-size: clamp(2rem, 6vw, 4rem);
+    font-weight: bold;
+    color: #fff;
+    text-shadow: 0 0 20px rgba(0,191,255,0.6);
+    min-width: 80px;
+    transition: transform 0.2s ease;
+  }
+
+  .counter-value.pulse {
+    animation: pulse 0.3s ease;
+  }
+
+  @keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.3); }
+    100% { transform: scale(1); }
+  }
+
+  .reset-btn {
+    background: none;
+    border: 1px solid rgba(255,255,255,0.2);
+    color: rgba(255,255,255,0.5);
+    padding: 0.5rem 1.2rem;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    letter-spacing: 0.1em;
+    transition: all 0.3s ease;
+    font-family: inherit;
+  }
+
+  .reset-btn:hover {
+    border-color: rgba(255,255,255,0.5);
+    color: #fff;
+    background: rgba(255,255,255,0.05);
+  }
+</style>
+</head>
+<body>
+<canvas id="particleCanvas"></canvas>
+
+<div class="main-content">
+  <h1 class="greeting" id="greeting"></h1>
+  <p class="subtitle">Welcome to the Universe</p>
+
+  <div class="clock" id="clock">
+    <span id="clockTime">00:00:00</span>
+    <span class="date" id="clockDate"></span>
+  </div>
+
+  <div class="counter-section">
+    <button class="counter-btn" id="decBtn" aria-label="Decrement">&#8722;</button>
+    <span class="counter-value" id="counterValue">0</span>
+    <button class="counter-btn" id="incBtn" aria-label="Increment">+</button>
+    <button class="reset-btn" id="resetBtn">Reset</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  const canvas = document.getElementById('particleCanvas');
+  const ctx = canvas.getContext('2d');
+
+  let W, H;
+  const particles = [];
+  const PARTICLE_COUNT = 80;
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+
+  class Particle {
+    constructor() {
+      this.reset();
+      this.y = Math.random() * H;
+    }
+    reset() {
+      this.x = Math.random() * W;
+      this.y = -10;
+      this.z = Math.random() * 0.8 + 0.2;
+      this.r = this.z * 2.5 + 0.5;
+      this.speed = this.z * 1.5 + 0.3;
+      this.opacity = this.z * 0.5 + 0.2;
+      this.hue = Math.random() * 60 + 220;
+    }
+    update() {
+      this.y += this.speed;
+      this.x += Math.sin(this.y * 0.01) * 0.3;
+      if (this.y > H + 10) { this.y = -10; this.x = Math.random() * W; }
+    }
+    draw(ctx) {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+      ctx.fillStyle = `hsla(${this.hue}, 80%, 70%, ${this.opacity})`;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.r * 2, 0, Math.PI * 2);
+      ctx.fillStyle = `hsla(${this.hue}, 60%, 60%, ${this.opacity * 0.15})`;
+      ctx.fill();
+    }
+  }
+
+  resize();
+  for (let i = 0; i < PARTICLE_COUNT; i++) particles.push(new Particle());
+
+  let mouseX = W / 2, mouseY = H / 2;
+  window.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; });
+
+  const orb = { x: W/2, y: H/2, r: Math.min(W,H) * 0.3 };
+
+  function animate() {
+    ctx.clearRect(0, 0, W, H);
+
+    orb.x += (mouseX - orb.x) * 0.02;
+    orb.y += (mouseY - orb.y) * 0.02;
+
+    const grad = ctx.createRadialGradient(orb.x, orb.y, 0, orb.x, orb.y, orb.r);
+    grad.addColorStop(0, 'rgba(138,43,226,0.08)');
+    grad.addColorStop(0.5, 'rgba(0,191,255,0.04)');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    const now = Date.now() * 0.001;
+    const lines = 3;
+    for (let i = 0; i < lines; i++) {
+      const angle = now * 0.4 + (i * Math.PI * 2 / lines);
+      const rx = orb.r * 0.5 + Math.sin(now * 0.7 + i) * 30;
+      const ry = orb.r * 0.3 + Math.cos(now * 0.9 + i) * 20;
+      ctx.beginPath();
+      ctx.ellipse(orb.x, orb.y, rx, ry, angle, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(255,255,255,${0.05 + Math.sin(now + i) * 0.02})`;
+      ctx.lineWidth = 0.5;
+      ctx.stroke();
+    }
+
+    particles.forEach(p => { p.update(); p.draw(ctx); });
+    requestAnimationFrame(animate);
+  }
+
+  window.addEventListener('resize', () => { resize(); orb.r = Math.min(W, H) * 0.3; });
+
+  const greetingEl = document.getElementById('greeting');
+  const text = 'Hello World';
+  let charIdx = 0;
+  let isTyping = true;
+
+  function typewriter() {
+    if (isTyping) {
+      if (charIdx <= text.length) {
+        greetingEl.innerHTML = text.slice(0, charIdx) + '<span class="cursor"></span>';
+        charIdx++;
+        setTimeout(typewriter, 120 + Math.random() * 80);
+      } else {
+        isTyping = false;
+        setTimeout(() => { isTyping = true; charIdx = 0; typewriter(); }, 3000);
+      }
+    } else {
+      let len = charIdx;
+      if (len > 0) {
+        len--;
+        greetingEl.innerHTML = text.slice(0, len) + '<span class="cursor"></span>';
+        charIdx = len;
+        setTimeout(typewriter, 50);
+      } else {
+        isTyping = true;
+        greetingEl.innerHTML = '<span class="cursor"></span>';
+        setTimeout(typewriter, 600);
+      }
+    }
+  }
+
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('clockTime').textContent =
+      now.toLocaleTimeString('en-US', { hour12: false });
+    document.getElementById('clockDate').textContent =
+      now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  }
+
+  let count = 0;
+  const counterEl = document.getElementById('counterValue');
+
+  function setCount(v) {
+    count = v;
+    counterEl.textContent = count;
+    counterEl.classList.add('pulse');
+    setTimeout(() => counterEl.classList.remove('pulse'), 300);
+  }
+
+  document.getElementById('incBtn').addEventListener('click', () => setCount(count + 1));
+  document.getElementById('decBtn').addEventListener('click', () => setCount(count - 1));
+  document.getElementById('resetBtn').addEventListener('click', () => setCount(0));
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { e.preventDefault(); setCount(count + 1); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); setCount(count - 1); }
+    if (e.key === 'r' || e.key === 'R') setCount(0);
+  });
+
+  updateClock();
+  setInterval(updateClock, 1000);
+  typewriter();
+  animate();
+})();
+</script>
+</body>
+</html>
